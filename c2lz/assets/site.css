@@ -2,8 +2,8 @@
    Verde #01281E · Dourado #C99D66 · Branco · Helvetica (Arial na ausência). */
 :root{
   --verde:#01281E;          /* fundo oficial */
-  --verde-2:#07352A;        /* superfícies (tom acima do verde oficial) */
-  --verde-3:#0C4033;
+  --verde-2:#0D4536;        /* superfícies (tom acima do verde oficial) */
+  --verde-3:#145643;
   --linha:#1F5545;
   --dourado:#C99D66;
   --dourado-claro:#DDB985;
@@ -83,6 +83,7 @@ section{padding:96px 0}
 #capa .kicker{position:relative;font-size:clamp(20px,2.6vw,30px);font-weight:700;letter-spacing:-.02em;max-width:720px;line-height:1.3;margin:0 0 14px}
 #capa .kicker b{color:var(--dourado)}
 #capa .sub{position:relative;color:var(--tinta-2);font-weight:300;font-size:16px;max-width:540px;margin:0 0 36px}
+#capa .ajuda{position:relative;margin-top:22px;background:none;border:0;color:var(--dourado);font:inherit;font-weight:700;font-size:15px;cursor:pointer;text-decoration:underline;text-underline-offset:5px;max-width:520px;line-height:1.4}
 #capa .acoes{position:relative;display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
 @media(max-width:700px){#capa{padding:56px 28px}}
 
@@ -113,3 +114,16 @@ section{padding:96px 0}
 .cta-final{text-align:center;padding:80px 0 40px}
 .cta-final h2{font-size:clamp(26px,3.4vw,38px);max-width:720px;margin:0 auto 26px}
 .aviso-box{font-size:12.5px;color:var(--tinta-3);border-left:2px solid var(--linha);padding-left:14px;line-height:1.6;max-width:760px;margin-top:22px}
+
+/* ---- pop-up "nos conte o que precisa" ---- */
+dialog.contato{background:var(--verde-2);color:var(--tinta);border:1px solid var(--dourado);border-radius:18px;padding:32px;width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto}
+dialog.contato::backdrop{background:rgba(1,20,15,.72)}
+dialog.contato h2{font-size:22px;margin:0 0 8px;padding-right:32px;line-height:1.25}
+dialog.contato .fechar{position:absolute;top:12px;right:14px;background:none;border:0;color:var(--tinta-2);font-size:28px;line-height:1;cursor:pointer}
+dialog.contato label{display:block;margin-top:14px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--tinta-2)}
+dialog.contato input,dialog.contato textarea{width:100%;margin-top:6px;padding:12px 14px;border-radius:10px;border:1px solid var(--linha);background:var(--verde);color:var(--tinta);font:inherit;font-size:16px;box-sizing:border-box}
+dialog.contato textarea{min-height:120px;resize:vertical}
+dialog.contato input:focus,dialog.contato textarea:focus{outline:2px solid var(--dourado);outline-offset:1px}
+dialog.contato .msg{margin:14px 0 0;font-size:14px;color:var(--tinta-2)}
+dialog.contato .msg.erro{color:#ffb4a8}
+dialog.contato .hp{position:absolute;left:-9999px;opacity:0}

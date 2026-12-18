@@ -14,6 +14,7 @@ def pagina():
     <a class="btn primario" href="/c2lz/a-c2lz/">Conheça a C2 &rarr;</a>
     <a class="btn vazado" href="/c2lz/produtos/">Ver produtos</a>
   </div>
+  <button type="button" class="ajuda" id="abrirContato">Nos conte o que precisa: como podemos ajudar você ou seu negócio?</button>
 </section>
 
 <section id="voce" class="dotgrid" style="border-top:1px solid var(--linha)">
@@ -63,6 +64,21 @@ def pagina():
   </div>
 </section>
 '''
+    h += '''<dialog class="contato" id="dlgContato" aria-labelledby="tContato">
+  <button type="button" class="fechar" aria-label="Fechar" id="fecharContato">&times;</button>
+  <h2 id="tContato">Nos conte o que precisa</h2>
+  <p class="msg" style="margin-top:0">Como podemos ajudar você ou seu negócio? Retornamos o mais breve possível.</p>
+  <form id="formContato">
+    <label for="cNome">Nome</label><input id="cNome" name="nome" required autocomplete="name" maxlength="120">
+    <label for="cTel">Telefone (WhatsApp)</label><input id="cTel" name="telefone" type="tel" required autocomplete="tel" maxlength="30">
+    <label for="cEmail">E-mail</label><input id="cEmail" name="email" type="email" required autocomplete="email" maxlength="160">
+    <label for="cMsg">O que você precisa / sua situação</label><textarea id="cMsg" name="mensagem" required maxlength="2000"></textarea>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="msg" id="msgContato" role="status"></p>
+    <button class="btn primario" type="submit" id="enviaContato" style="margin-top:16px;width:100%;justify-content:center">Enviar</button>
+  </form>
+</dialog>
+'''
     h += rodape()
     h += '''<script>
 document.getElementById('formApos').addEventListener('submit',function(e){
@@ -72,6 +88,7 @@ document.getElementById('formApos').addEventListener('submit',function(e){
   location.href='/formulario-planejamento-financeiro.html'+(q.length?'?'+q.join('&'):'');
 });
 </script>
+<script src="/c2lz/assets/contato.js"></script>
 <script type="module" src="/c2lz/assets/voce3d.js"></script>
 </body>
 </html>
