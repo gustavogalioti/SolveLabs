@@ -1,7 +1,7 @@
 from comum import *
 
 def pagina():
-    extra = '<link rel="stylesheet" href="/c2lz/assets/voce3d.css">'
+    extra = f'<link rel="stylesheet" href="/c2lz/assets/voce3d.css?v={v("voce3d.css")}">'
     h = head("C2LZ Capital Partners", "Um ecossistema financeiro único, pensado para acompanhar cada fase da sua jornada — da geração de caixa à sucessão.", extra)
     h += nav("home")
     h += '''
@@ -14,7 +14,7 @@ def pagina():
     <a class="btn primario" href="/c2lz/a-c2lz/">Conheça a C2 &rarr;</a>
     <a class="btn vazado" href="/c2lz/produtos/">Ver produtos</a>
   </div>
-  <button type="button" class="ajuda" id="abrirContato">Nos conte o que precisa: como podemos ajudar você ou seu negócio?</button>
+  <button type="button" class="btn vazado ajuda" id="abrirContato">Nos conte o que precisa: como podemos ajudar você ou seu negócio?</button>
 </section>
 
 <section id="voce" class="dotgrid" style="border-top:1px solid var(--linha)">
@@ -88,7 +88,7 @@ document.getElementById('formApos').addEventListener('submit',function(e){
   location.href='/formulario-planejamento-financeiro.html'+(q.length?'?'+q.join('&'):'');
 });
 </script>
-<script src="/c2lz/assets/contato.js"></script>
+<script src="/c2lz/assets/contato.js?v='''+v("contato.js")+'''"></script>
 <script type="module" src="/c2lz/assets/voce3d.js"></script>
 </body>
 </html>
