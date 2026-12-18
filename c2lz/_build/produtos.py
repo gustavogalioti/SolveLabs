@@ -25,6 +25,7 @@ def lista():
     <p class="eyebrow">Produtos</p>
     <h1 style="font-size:clamp(34px,5.4vw,60px);max-width:900px">PARA VOCÊ OU PARA SUA EMPRESA</h1>
     <p class="lede" style="margin-top:18px">Cada solução existe para um dos três objetivos da C2LZ: <b>eficiência tributária</b>, <b>aumento do patrimônio</b> e <b>sucessão</b>.</p>
+    <p class="lede" style="margin-top:14px">No fim, o objetivo é <b>fazer sobrar mais dinheiro</b> para ter mais dinheiro para investir e <b>aumentar o patrimônio</b>.</p>
     <div class="prod-grid">
 '''
     for i, (slug, tit, sub, resumo) in enumerate(PRODUTOS, 1):
