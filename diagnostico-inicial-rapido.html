@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C2LZ — Diagnóstico Inicial Rápido</title>
+<style>
+:root{
+  --bg:#EEF1EF; --bg-2:#E3E8E4; --panel:#FFFFFF; --panel-2:#FFFFFF; --panel-3:#E3E8E4;
+  --border:#D7DED9; --border-soft:#E3E8E4;
+  --ink:#142019; --muted:#55695D; --faint:#7C9186;
+  --gold:#c99a54; --gold-bright:#e6c07f; --gold-dim:#4a3c22;
+  --mint:#2fe3ab; --mint-dim:#123a2c;
+  --danger:#e5786a; --danger-dim:#3a1c17;
+  --shadow:0 8px 28px rgba(20,32,25,.08);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Inter,Arial,sans-serif;color:var(--ink);min-height:100vh}
+.wrap{min-height:100vh;display:flex;flex-direction:column}
+.progress{height:6px;background:var(--panel-3);position:sticky;top:0;z-index:5}
+.progress i{display:block;height:100%;background:var(--gold);width:0%;transition:width .35s ease}
+.brandbar{padding:16px 24px 0;font-size:12px;letter-spacing:1.4px;color:var(--gold);font-weight:800}
+.stage{flex:1;display:flex;align-items:center;justify-content:center;padding:24px}
+.card{width:100%;max-width:640px;opacity:0;transform:translateY(14px);transition:opacity .35s ease, transform .35s ease}
+.card.in{opacity:1;transform:translateY(0)}
+.kicker{font-size:12px;font-weight:800;color:var(--gold);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+h1{margin:0 0 20px;font-size:26px;line-height:1.3;font-family:'Space Grotesk',Inter,Arial,sans-serif;color:var(--ink)}
+.help{font-size:13px;color:var(--muted);margin:-12px 0 18px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+label{font-size:13px;font-weight:700;color:var(--muted)}
+input,select,textarea{width:100%;min-height:50px;border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:17px;background:var(--panel);color:var(--ink);outline:none}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,154,84,.18)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.choices{display:flex;gap:12px;flex-wrap:wrap}
+.choice-btn{flex:1;min-width:120px;min-height:56px;border:1px solid var(--border);border-radius:12px;background:var(--panel);color:var(--ink);font-size:16px;font-weight:700;cursor:pointer;transition:border-color .15s, background .15s}
+.choice-btn:hover{border-color:var(--gold)}
+.choice-btn.sel{border-color:var(--gold);background:var(--gold-dim);color:var(--gold-bright)}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tag{border:1px solid var(--border);border-radius:999px;padding:9px 14px;font-size:13px;font-weight:600;background:var(--panel);color:var(--ink);cursor:pointer}
+.tag.sel{border-color:var(--gold);background:var(--gold-dim);color:var(--gold-bright)}
+.filebox{border:2px dashed var(--border);border-radius:12px;padding:20px;text-align:center;background:var(--panel)}
+.filebox input{border:0;min-height:auto}
+.filebox p{margin:0 0 10px;font-size:14px;color:var(--muted)}
+.navrow{display:flex;gap:10px;margin-top:22px;align-items:center}
+button.primary{background:var(--gold);color:var(--ink);border:0;border-radius:12px;padding:14px 22px;font-size:15px;font-weight:800;cursor:pointer;min-height:52px}
+button.secondary{background:var(--panel-3);color:var(--ink);border:0;border-radius:12px;padding:14px 20px;font-size:14px;font-weight:700;cursor:pointer;min-height:52px}
+button.linklike{background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer;text-decoration:underline;padding:8px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.hp{position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden}
+.notice{padding:13px 15px;border-radius:11px;background:var(--mint-dim);border-left:4px solid var(--mint);margin:14px 0;line-height:1.45;color:var(--mint);font-size:14px}
+.error{background:var(--danger-dim);border-left-color:var(--danger);color:var(--danger)}
+.sucesso{text-align:center}
+.sucesso h1{font-size:28px}
+.countdown{text-align:center}
+.countdown .big{font-size:22px;font-weight:800;color:var(--gold-bright);background:var(--gold-dim);border-radius:14px;padding:20px;margin-top:10px}
+.footer{padding:14px;color:var(--muted);font-size:12px;text-align:center}
+@media(max-width:560px){
+  .grid2{grid-template-columns:1fr}
+  h1{font-size:22px}
+  .stage{padding:16px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="progress"><i id="progressBar"></i></div>
+  <div class="brandbar">C2LZ CAPITAL PARTNERS · DIAGNÓSTICO INICIAL RÁPIDO</div>
+  <div class="stage"><div class="card" id="card"></div></div>
+  <div class="footer">C2LZ Capital Partners · Documento confidencial</div>
+</div>
+
+<script>
+(function(){
+  const API_BASE='https://c2lz-crm-api.onrender.com';
+  const card = document.getElementById('card');
+  const progressBar = document.getElementById('progressBar');
+
+  const state = {
+    website:'', bankerId:'',
+    nome:'', nascimento:'', telefone:'', email:'', cidade:'', profissao:'', empresa:'',
+    buscaTags: [], buscaTexto:'',
+    temInvestimentos:'', valorInvestido:'', custodiaTags: [], custodiaTexto:'', arquivoCarteira:null,
+    imoveis: [],
+    temVeiculo:'', veiculoTipo:'',
+    temParticipacao:'', participacaoEmpresa:'', participacaoValor:'',
+    temDividas:'', temSeguroVida:'', temPlanoSaude:'',
+    idadeAposentadoria:'', rendaDesejada:'',
+  };
+  let imovelIdx = 0;
+  function imovelAtual(){
+    if(!state.imoveis[imovelIdx]) state.imoveis[imovelIdx] = {};
+    return state.imoveis[imovelIdx];
+  }
+
+  // ---- máscaras ----
+  function maskTelefone(v){
+    v=v.replace(/\D/g,'').slice(0,11);
+    if(v.length>10) return v.replace(/(\d{2})(\d{5})(\d{0,4})/,'($1) $2-$3').trim();
+    if(v.length>6) return v.replace(/(\d{2})(\d{4})(\d{0,4})/,'($1) $2-$3').trim();
+    if(v.length>2) return v.replace(/(\d{2})(\d{0,5})/,'($1) $2').trim();
+    if(v.length>0) return v.replace(/(\d*)/,'($1').trim();
+    return '';
+  }
+  function maskMoeda(v){
+    let digits=v.replace(/\D/g,'');
+    digits=digits.replace(/^0+(?=\d)/,'');
+    if(!digits) digits='0';
+    if(digits.length<3) digits=digits.padStart(3,'0');
+    let cents=digits.slice(-2), intPart=digits.slice(0,-2).replace(/^0+(?=\d)/,'')||'0';
+    intPart=intPart.replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+    return 'R$ '+intPart+','+cents;
+  }
+  function parseMoeda(s){
+    let x=String(s||'').replace(/^R\$\s?/,'').replace(/\./g,'').replace(',','.');
+    x=x.replace(/[^0-9.-]/g,'');
+    return parseFloat(x)||0;
+  }
+  function wireMasks(root){
+    root.querySelectorAll('.money').forEach(el=>{
+      el.addEventListener('input',()=>{ el.value = maskMoeda(el.value); });
+      el.addEventListener('focus',()=>el.select());
+    });
+    const tel = root.querySelector('#f-telefone');
+    if(tel) tel.addEventListener('input',()=>{ tel.value = maskTelefone(tel.value); });
+  }
+
+  let totalEstimado = 18;
+  const visitados = [];
+
+  const STEPS = {};
+
+  function el(html){ const d=document.createElement('div'); d.innerHTML=html.trim(); return d.firstElementChild; }
+
+  function renderChoice(container, opts, selecionado, onPick){
+    const wrap = el('<div class="choices"></div>');
+    opts.forEach(o=>{
+      const b = el(`<button type="button" class="choice-btn${o===selecionado?' sel':''}">${o}</button>`);
+      b.addEventListener('click',()=>onPick(o));
+      wrap.appendChild(b);
+    });
+    container.appendChild(wrap);
+  }
+
+  function renderTags(container, opts, selecionados, onToggle){
+    const wrap = el('<div class="tags"></div>');
+    opts.forEach(o=>{
+      const t = el(`<span class="tag${selecionados.includes(o)?' sel':''}">${o}</span>`);
+      t.addEventListener('click',()=>onToggle(o, t));
+      wrap.appendChild(t);
+    });
+    container.appendChild(wrap);
+  }
+
+  function goTo(stepId){
+    visitados.push(stepId);
+    progressBar.style.width = Math.min(96, Math.round(visitados.length/totalEstimado*100))+'%';
+    card.classList.remove('in');
+    setTimeout(()=>{
+      card.innerHTML='';
+      STEPS[stepId](card);
+      wireMasks(card);
+      requestAnimationFrame(()=>card.classList.add('in'));
+    }, 180);
+  }
+
+  function continuarBtn(container, onClick, label){
+    const row = el('<div class="navrow"></div>');
+    const btn = el(`<button type="button" class="primary">${label||'Continuar →'}</button>`);
+    btn.addEventListener('click', onClick);
+    row.appendChild(btn);
+    container.appendChild(row);
+    return row;
+  }
+
+  // ===== Etapa: banker =====
+  STEPS.banker = (c)=>{
+    c.appendChild(el('<div class="kicker">Antes de começar</div>'));
+    c.appendChild(el('<h1>Quem está te atendendo na C2LZ?</h1>'));
+    const f = el('<div class="field"></div>');
+    const sel = el('<select id="f-banker"><option value="">Ainda não tenho um assessor</option></select>');
+    f.appendChild(sel);
+    c.appendChild(f);
+    continuarBtn(c, ()=>{ state.bankerId = sel.value; goTo('basicos'); });
+    carregarBankers(sel);
+  };
+
+  async function carregarBankers(sel){
+    try{
+      const res = await fetch(API_BASE+'/formulario-publico/bankers');
+      if(!res.ok) return;
+      const bankers = await res.json();
+      bankers.forEach(b=>{
+        const opt = document.createElement('option');
+        opt.value=b.id; opt.textContent=b.nome;
+        sel.appendChild(opt);
+      });
+      if(state.bankerId) sel.value = state.bankerId;
+    }catch(e){ console.warn('bankers', e); }
+  }
+
+  // ===== Etapa: dados básicos (grupo) =====
+  STEPS.basicos = (c)=>{
+    c.appendChild(el('<div class="kicker">Sobre você</div>'));
+    c.appendChild(el('<h1>Seus dados básicos</h1>'));
+    const grid = el('<div></div>');
+    grid.appendChild(el(`<div class="field"><label>Nome completo *</label><input id="f-nome" value="${state.nome}"></div>`));
+    const g2 = el('<div class="grid2"></div>');
+    g2.appendChild(el(`<div class="field"><label>Data de nascimento</label><input id="f-nasc" type="date" value="${state.nascimento}"></div>`));
+    g2.appendChild(el(`<div class="field"><label>Telefone</label><input id="f-telefone" inputmode="tel" placeholder="(00) 00000-0000" value="${state.telefone}"></div>`));
+    grid.appendChild(g2);
+    grid.appendChild(el(`<div class="field"><label>E-mail</label><input id="f-email" type="email" value="${state.email}"></div>`));
+    const g3 = el('<div class="grid2"></div>');
+    g3.appendChild(el(`<div class="field"><label>Cidade</label><input id="f-cidade" value="${state.cidade}"></div>`));
+    g3.appendChild(el(`<div class="field"><label>Profissão</label><input id="f-profissao" value="${state.profissao}"></div>`));
+    grid.appendChild(g3);
+    grid.appendChild(el(`<div class="field"><label>Empresa</label><input id="f-empresa" value="${state.empresa}"></div>`));
+    c.appendChild(grid);
+    const validation = el('<div class="notice error" style="display:none"></div>');
+    c.appendChild(validation);
+    continuarBtn(c, ()=>{
+      const nome = c.querySelector('#f-nome').value.trim();
+      if(!nome){ validation.textContent='Informe seu nome completo.'; validation.style.display='block'; return; }
+      state.nome = nome;
+      state.nascimento = c.querySelector('#f-nasc').value;
+      state.telefone = c.querySelector('#f-telefone').value;
+      state.email = c.querySelector('#f-email').value.trim();
+      state.cidade = c.querySelector('#f-cidade').value.trim();
+      state.profissao = c.querySelector('#f-profissao').value.trim();
+      state.empresa = c.querySelector('#f-empresa').value.trim();
+      goTo('busca');
+    });
+  };
+
+  // ===== Etapa: o que busca =====
+  const TAGS_BUSCA = ['Assessoria de investimento','Planejamento financeiro','Consórcio','Entender como posso usar consórcio para alavancar meu patrimônio','Conversa sobre eficiência tributária','Plano de saúde','Plano de saúde para minha empresa','Seguro','Seguro de vida','Crédito'];
+  STEPS.busca = (c)=>{
+    c.appendChild(el('<div class="kicker">O que te traz até aqui</div>'));
+    c.appendChild(el('<h1>O que você busca?</h1>'));
+    c.appendChild(el('<p class="help">Toque nas opções que fazem sentido, ou escreva com suas palavras.</p>'));
+    renderTags(c, TAGS_BUSCA, state.buscaTags, (tag, elTag)=>{
+      const i = state.buscaTags.indexOf(tag);
+      if(i>=0){ state.buscaTags.splice(i,1); elTag.classList.remove('sel'); }
+      else { state.buscaTags.push(tag); elTag.classList.add('sel'); }
+    });
+    const f = el('<div class="field"></div>');
+    const ta = el(`<textarea id="f-busca-texto" placeholder="Conte um pouco mais, se quiser...">${state.buscaTexto}</textarea>`);
+    f.appendChild(ta);
+    c.appendChild(f);
+    continuarBtn(c, ()=>{ state.buscaTexto = ta.value.trim(); goTo('tem_investimentos'); });
+  };
+
+  // ===== Etapa: investimentos =====
+  STEPS.tem_investimentos = (c)=>{
+    c.appendChild(el('<div class="kicker">Seus investimentos</div>'));
+    c.appendChild(el('<h1>Você tem investimentos hoje?</h1>'));
+    renderChoice(c, ['Sim','Não'], state.temInvestimentos, (v)=>{
+      state.temInvestimentos = v;
+      goTo(v==='Sim' ? 'valor_investido' : 'imovel_tem');
+    });
+  };
+  STEPS.valor_investido = (c)=>{
+    c.appendChild(el('<div class="kicker">Seus investimentos</div>'));
+    c.appendChild(el('<h1>Quanto você tem aplicado hoje, aproximadamente?</h1>'));
+    const f = el('<div class="field"></div>');
+    const inp = el(`<input class="money" value="${state.valorInvestido||'R$ 0,00'}">`);
+    f.appendChild(inp); c.appendChild(f);
+    continuarBtn(c, ()=>{ state.valorInvestido = inp.value; goTo('custodia'); });
+  };
+  const TAGS_CUSTODIA = ['XP','Santander','Itaú','BTG','Bradesco','Nubank'];
+  STEPS.custodia = (c)=>{
+    c.appendChild(el('<div class="kicker">Seus investimentos</div>'));
+    c.appendChild(el('<h1>Onde está custodiado atualmente?</h1>'));
+    c.appendChild(el('<p class="help">Pode marcar mais de uma instituição.</p>'));
+    renderTags(c, TAGS_CUSTODIA, state.custodiaTags, (tag, elTag)=>{
+      const i = state.custodiaTags.indexOf(tag);
+      if(i>=0){ state.custodiaTags.splice(i,1); elTag.classList.remove('sel'); }
+      else { state.custodiaTags.push(tag); elTag.classList.add('sel'); }
+    });
+    const f = el('<div class="field"></div>');
+    const ta = el(`<textarea placeholder="Outras instituições ou detalhes...">${state.custodiaTexto}</textarea>`);
+    f.appendChild(ta); c.appendChild(f);
+    continuarBtn(c, ()=>{ state.custodiaTexto = ta.value.trim(); goTo('anexo_carteira'); });
+  };
+  STEPS.anexo_carteira = (c)=>{
+    c.appendChild(el('<div class="kicker">Seus investimentos</div>'));
+    c.appendChild(el('<h1>Quer anexar o extrato ou print do seu portfólio atual?</h1>'));
+    c.appendChild(el('<p class="help">Opcional — ajuda bastante, mas você pode pular.</p>'));
+    const box = el('<div class="filebox"><p>PDF, Excel ou imagem (até 15MB)</p></div>');
+    const inp = el('<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png">');
+    inp.addEventListener('change', ()=>{ state.arquivoCarteira = inp.files[0] || null; });
+    box.appendChild(inp);
+    c.appendChild(box);
+    const row = el('<div class="navrow"></div>');
+    const btn1 = el('<button type="button" class="primary">Continuar →</button>');
+    btn1.addEventListener('click', ()=>goTo('imovel_tem'));
+    row.appendChild(btn1);
+    c.appendChild(row);
+  };
+
+  // ===== Etapa: imóveis (com repetição, versão enxuta) =====
+  STEPS.imovel_tem = (c)=>{
+    c.appendChild(el('<div class="kicker">Seu patrimônio</div>'));
+    c.appendChild(el(`<h1>${imovelIdx===0 ? 'Você tem imóvel próprio?' : 'E esse outro imóvel, é próprio?'}</h1>`));
+    renderChoice(c, ['Sim','Não'], imovelAtual().temImovel, (v)=>{
+      imovelAtual().temImovel = v;
+      goTo(v==='Sim' ? 'imovel_valor' : 'imovel_financ_ou_aluguel');
+    });
+  };
+  STEPS.imovel_valor = (c)=>{
+    c.appendChild(el('<div class="kicker">Seu patrimônio</div>'));
+    c.appendChild(el('<h1>Qual o valor aproximado desse imóvel?</h1>'));
+    const f = el('<div class="field"></div>');
+    const inp = el(`<input class="money" value="${imovelAtual().valor||'R$ 0,00'}">`);
+    f.appendChild(inp); c.appendChild(f);
+    continuarBtn(c, ()=>{ imovelAtual().valor = inp.value; goTo(imovelIdx>0 ? 'imovel_alugado' : 'imovel_mais'); });
+  };
+  STEPS.imovel_financ_ou_aluguel = (c)=>{
+    c.appendChild(el('<div class="kicker">Seu patrimônio</div>'));
+    c.appendChild(el('<h1>Esse imóvel é financiado ou você paga aluguel?</h1>'));
+    renderChoice(c, ['Financiado','Aluguel'], imovelAtual().situacao, (v)=>{
+      imovelAtual().situacao = v;
+      goTo(imovelIdx>0 ? 'imovel_alugado' : 'imovel_mais');
+    });
+  };
+  STEPS.imovel_alugado = (c)=>{
+    c.appendChild(el('<div class="kicker">Seu patrimônio</div>'));
+    c.appendChild(el('<h1>Esse imóvel está alugado para terceiros?</h1>'));
+    renderChoice(c, ['Sim','Não'], imovelAtual().alugado, (v)=>{ imovelAtual().alugado = v; goTo('imovel_gera_renda'); });
+  };
+  STEPS.imovel_gera_renda = (c)=>{
+    c.appendChild(el('<div class="kicker">Seu patrimônio</div>'));
+    c.appendChild(el('<h1>Esse imóvel gera renda pra você?</h1>'));
+    renderChoice(c, ['Sim','Não'], imovelAtual().geraRenda, (v)=>{ imovelAtual().geraRenda = v; goTo('imovel_mais'); });
+  };
+  STEPS.imovel_mais = (c)=>{
+    c.appendChild(el('<div class="kicker">Seu patrimônio</div>'));
+    c.appendChild(el('<h1>Você tem mais algum imóvel?</h1>'));
+    renderChoice(c, ['Sim','Não'], '', (v)=>{
+      if(v==='Sim'){
+        totalEstimado += 3;
+        imovelIdx += 1;
+        state.imoveis[imovelIdx] = {};
+        goTo('imovel_tem');
+      } else {
+        goTo('veiculo_tem');
+      }
+    });
+  };
+
+  // ===== Etapa: veículo (versão enxuta, sem valor/quitado) =====
+  const TAGS_VEICULO = ['Carro','Moto','Barco','Avião','Helicóptero'];
+  STEPS.veiculo_tem = (c)=>{
+    c.appendChild(el('<div class="kicker">Seu patrimônio</div>'));
+    c.appendChild(el('<h1>Você tem veículo?</h1>'));
+    renderChoice(c, ['Sim','Não'], state.temVeiculo, (v)=>{
+      state.temVeiculo = v;
+      goTo(v==='Sim' ? 'veiculo_tipo' : 'participacao_tem');
+    });
+  };
+  STEPS.veiculo_tipo = (c)=>{
+    c.appendChild(el('<div class="kicker">Seu patrimônio</div>'));
+    c.appendChild(el('<h1>Qual?</h1>'));
+    renderChoice(c, TAGS_VEICULO, state.veiculoTipo, (v)=>{ state.veiculoTipo = v; goTo('participacao_tem'); });
+  };
+
+  // ===== Etapa: participação em empresa =====
+  STEPS.participacao_tem = (c)=>{
+    c.appendChild(el('<div class="kicker">Seu patrimônio</div>'));
+    c.appendChild(el('<h1>Você tem participação em alguma empresa?</h1>'));
+    renderChoice(c, ['Sim','Não'], state.temParticipacao, (v)=>{
+      state.temParticipacao = v;
+      goTo(v==='Sim' ? 'participacao_detalhe' : 'dividas');
+    });
+  };
+  STEPS.participacao_detalhe = (c)=>{
+    c.appendChild(el('<div class="kicker">Seu patrimônio</div>'));
+    c.appendChild(el('<h1>Qual empresa e quanto vale essa participação?</h1>'));
+    c.appendChild(el(`<div class="field"><label>Empresa</label><input id="f-part-empresa" value="${state.participacaoEmpresa}"></div>`));
+    c.appendChild(el(`<div class="field"><label>Valor estimado</label><input class="money" id="f-part-valor" value="${state.participacaoValor||'R$ 0,00'}"></div>`));
+    continuarBtn(c, ()=>{
+      state.participacaoEmpresa = c.querySelector('#f-part-empresa').value.trim();
+      state.participacaoValor = c.querySelector('#f-part-valor').value;
+      goTo('dividas');
+    });
+  };
+
+  // ===== Etapas booleanas simples =====
+  STEPS.dividas = (c)=>{
+    c.appendChild(el('<div class="kicker">Rápido</div>'));
+    c.appendChild(el('<h1>Você tem dívidas?</h1>'));
+    renderChoice(c, ['Sim','Não'], state.temDividas, (v)=>{ state.temDividas=v; goTo('seguro_vida'); });
+  };
+  STEPS.seguro_vida = (c)=>{
+    c.appendChild(el('<div class="kicker">Rápido</div>'));
+    c.appendChild(el('<h1>Você tem seguro de vida?</h1>'));
+    renderChoice(c, ['Sim','Não'], state.temSeguroVida, (v)=>{ state.temSeguroVida=v; goTo('plano_saude'); });
+  };
+  STEPS.plano_saude = (c)=>{
+    c.appendChild(el('<div class="kicker">Rápido</div>'));
+    c.appendChild(el('<h1>Você tem plano de saúde?</h1>'));
+    renderChoice(c, ['Sim','Não'], state.temPlanoSaude, (v)=>{ state.temPlanoSaude=v; goTo('aposentadoria'); });
+  };
+
+  // ===== Etapa: aposentadoria + mensagem de contagem =====
+  STEPS.aposentadoria = (c)=>{
+    c.appendChild(el('<div class="kicker">Por último</div>'));
+    c.appendChild(el('<h1>Quando deseja se aposentar e ganhando quanto?</h1>'));
+    c.appendChild(el(`<div class="field"><label>Com quantos anos gostaria de se aposentar?</label><input id="f-idade-apos" type="number" min="18" max="100" value="${state.idadeAposentadoria}"></div>`));
+    c.appendChild(el(`<div class="field"><label>Ganhando quanto? (patrimônio trabalhando por você)</label><input class="money" id="f-renda-apos" value="${state.rendaDesejada||'R$ 0,00'}"></div>`));
+    continuarBtn(c, ()=>{
+      state.idadeAposentadoria = c.querySelector('#f-idade-apos').value;
+      state.rendaDesejada = c.querySelector('#f-renda-apos').value;
+      goTo('aposentadoria_msg');
+    });
+  };
+
+  function calcularContagem(nascimentoISO, idadeAlvo){
+    if(!nascimentoISO || !idadeAlvo) return null;
+    const nasc = new Date(nascimentoISO+'T00:00:00');
+    if(isNaN(nasc.getTime())) return null;
+    const alvo = new Date(nasc);
+    alvo.setFullYear(alvo.getFullYear() + Number(idadeAlvo));
+    const hoje = new Date();
+    if(alvo <= hoje) return {anos:0, meses:0, dias:0, passou:true};
+    let anos = alvo.getFullYear() - hoje.getFullYear();
+    let meses = alvo.getMonth() - hoje.getMonth();
+    let dias = alvo.getDate() - hoje.getDate();
+    if(dias < 0){
+      meses -= 1;
+      const ultimoDiaMesAnterior = new Date(alvo.getFullYear(), alvo.getMonth(), 0).getDate();
+      dias += ultimoDiaMesAnterior;
+    }
+    if(meses < 0){ anos -= 1; meses += 12; }
+    return {anos, meses, dias, passou:false};
+  }
+
+  STEPS.aposentadoria_msg = (c)=>{
+    c.classList.add('countdown');
+    c.appendChild(el('<div class="kicker">Vamos juntos</div>'));
+    const contagem = calcularContagem(state.nascimento, state.idadeAposentadoria);
+    if(contagem && !contagem.passou){
+      c.appendChild(el('<h1>Então...</h1>'));
+      c.appendChild(el(`<div class="big">Temos ${contagem.anos} anos, ${contagem.meses} meses e ${contagem.dias} dias para atingir esse objetivo!</div>`));
+    } else {
+      c.appendChild(el('<h1>Vamos montar esse plano com você!</h1>'));
+    }
+    setTimeout(()=>goTo('final'), 3000);
+  };
+
+  // ===== Etapa final: envio =====
+  STEPS.final = (c)=>{
+    progressBar.style.width = '100%';
+    c.appendChild(el('<div class="kicker">Enviando...</div>'));
+    c.appendChild(el('<h1>Só um instante</h1>'));
+    enviar(c);
+  };
+
+  function buildPayload(){
+    const patrimonio = [
+      {tipo:'imoveis', itens: state.imoveis.map(im=>({
+        tem_imovel: im.temImovel, situacao: im.situacao,
+        valor: im.temImovel==='Sim' ? parseMoeda(im.valor) : null,
+        alugado: im.alugado || null, gera_renda: im.geraRenda || null,
+      }))},
+      {tipo:'veiculo', tem_veiculo: state.temVeiculo, tipo_veiculo: state.temVeiculo==='Sim' ? state.veiculoTipo : null},
+      {tipo:'participacao_empresa', possui: state.temParticipacao,
+        empresa: state.temParticipacao==='Sim' ? state.participacaoEmpresa : null,
+        valor: state.temParticipacao==='Sim' ? parseMoeda(state.participacaoValor) : null,
+      },
+      {tipo:'dividas', possui: state.temDividas},
+    ];
+
+    const investimentos = [
+      {tipo:'resumo_investimentos', possui: state.temInvestimentos,
+        valor_aplicado: state.temInvestimentos==='Sim' ? parseMoeda(state.valorInvestido) : null,
+        custodia_tags: state.custodiaTags, custodia_texto: state.custodiaTexto || null,
+        possui_anexo: !!state.arquivoCarteira,
+      },
+    ];
+
+    const objetivos = [
+      {tipo:'o_que_busca', tags: state.buscaTags, descricao: state.buscaTexto || null},
+      {tipo:'aposentadoria', idade_desejada: Number(state.idadeAposentadoria)||null, renda_passiva_desejada: parseMoeda(state.rendaDesejada)},
+    ];
+
+    const protecao = [
+      {tipo:'seguro_vida', possui: state.temSeguroVida},
+      {tipo:'plano_saude', possui: state.temPlanoSaude},
+    ];
+
+    return {
+      website: state.website,
+      nome: state.nome,
+      email: state.email || null,
+      telefone: state.telefone || null,
+      data_nascimento: state.nascimento || null,
+      profissao: state.profissao || null,
+      cidade: state.cidade || null,
+      banker_id: state.bankerId || null,
+      patrimonio, investimentos, objetivos, protecao, sucessao: [],
+      insumos: {},
+    };
+  }
+
+  async function enviar(container){
+    try{
+      const fd = new FormData();
+      fd.append('payload', JSON.stringify(buildPayload()));
+      if(state.arquivoCarteira) fd.append('arquivo', state.arquivoCarteira);
+      const res = await fetch(API_BASE+'/formulario-publico/rapido', {method:'POST', body:fd});
+      if(!res.ok){
+        const corpo = await res.json().catch(()=>({}));
+        container.innerHTML='';
+        container.classList.remove('countdown');
+        container.appendChild(el('<div class="kicker">Ops</div>'));
+        container.appendChild(el('<h1>Não foi possível enviar agora</h1>'));
+        container.appendChild(el(`<div class="notice error">${corpo.detail||res.status}. Tente novamente em instantes.</div>`));
+        continuarBtn(container, ()=>enviar(container), 'Tentar novamente');
+        return;
+      }
+      container.innerHTML='';
+      container.classList.add('sucesso');
+      container.classList.remove('countdown');
+      container.appendChild(el('<h1>Obrigado! 🎉</h1>'));
+      container.appendChild(el('<p class="help">Logo entraremos em contato!</p>'));
+    }catch(err){
+      console.error(err);
+      container.innerHTML='';
+      container.classList.remove('countdown');
+      container.appendChild(el('<div class="kicker">Ops</div>'));
+      container.appendChild(el('<h1>Não foi possível conectar</h1>'));
+      container.appendChild(el('<div class="notice error">Verifique sua internet e tente novamente.</div>'));
+      continuarBtn(container, ()=>enviar(container), 'Tentar novamente');
+    }
+  }
+
+  goTo('banker');
+})();
+</script>
+</body>
+</html>
