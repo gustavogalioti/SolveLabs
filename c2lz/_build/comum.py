@@ -1,5 +1,11 @@
 """Pedaços comuns das páginas (cabeçalho, rodapé, <head>). Usado por build.py."""
+import hashlib, pathlib
 FORM = "/formulario-planejamento-financeiro.html"
+_ASSETS = pathlib.Path(__file__).resolve().parent.parent / "assets"
+
+def v(nome):
+    """Carimbo de versão: muda quando o arquivo muda, evitando CSS/JS antigo em cache."""
+    return hashlib.md5((_ASSETS / nome).read_bytes()).hexdigest()[:8]
 
 def head(titulo, desc, extra=""):
     return f'''<!DOCTYPE html>
@@ -11,7 +17,7 @@ def head(titulo, desc, extra=""):
 <title>{titulo}</title>
 <meta name="description" content="{desc}">
 <link rel="icon" href="/c2lz/brand/simbolo-c2.png">
-<link rel="stylesheet" href="/c2lz/assets/site.css">
+<link rel="stylesheet" href="/c2lz/assets/site.css?v={v("site.css")}">
 {extra}
 </head>
 <body>
